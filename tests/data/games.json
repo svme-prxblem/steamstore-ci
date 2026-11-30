@@ -1,0 +1,12 @@
+[
+  {"app_id": 570,     "title": "Dota 2",                   "genre": "MOBA",         "price": 0,     "discount": 0,  "age_rating": 12},
+  {"app_id": 730,     "title": "Counter-Strike 2",         "genre": "Shooter",      "price": 0,     "discount": 0,  "age_rating": 16},
+  {"app_id": 1091500, "title": "Cyberpunk 2077",           "genre": "RPG",          "price": 13999, "discount": 50, "age_rating": 18},
+  {"app_id": 105600,  "title": "Terraria",                 "genre": "Sandbox",      "price": 2299,  "discount": 0,  "age_rating": 12},
+  {"app_id": 413150,  "title": "Stardew Valley",           "genre": "Simulation",   "price": 3399,  "discount": 25, "age_rating": 0},
+  {"app_id": 292030,  "title": "The Witcher 3: Wild Hunt", "genre": "RPG",          "price": 8999,  "discount": 80, "age_rating": 18},
+  {"app_id": 1245620, "title": "Elden Ring",               "genre": "RPG",          "price": 24999, "discount": 0,  "age_rating": 16},
+  {"app_id": 892970,  "title": "Valheim",                  "genre": "Sandbox",      "price": 5999,  "discount": 0,  "age_rating": 12},
+  {"app_id": 1145360, "title": "Hades",                    "genre": "Roguelike",    "price": 8399,  "discount": 0,  "age_rating": 12},
+  {"app_id": 367520,  "title": "Hollow Knight",            "genre": "Metroidvania", "price": 5799,  "discount": 0,  "age_rating": 7}
+]
