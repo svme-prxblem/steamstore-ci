@@ -13,11 +13,11 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # v1.1: настройки возврата собраны в одну конфигурацию
-REFUND_POLICY = {"window": timedelta(hours=14), "max_playtime_hours": 2}
-SALE_FRACTION = 0.30                      # v1.1: Зимняя распродажа Steam — дополнительно −30 %
+REFUND_POLICY = {"window": timedelta(days=14), "max_playtime_hours": 2}   # v1.2: исправлено hours → days
+SALE_PERCENT = 30                         # Зимняя распродажа Steam — дополнительно −30 %
 TOPUP_MIN, TOPUP_MAX = 500, 200_000       # ограничения на одно пополнение кошелька, ₸
 WALLET_MAX = 500_000                      # максимальный баланс кошелька, ₸
 
@@ -88,15 +88,18 @@ class Store:
 
     # ------------------------------------------------------------ цены
     @staticmethod
-    def apply_discount(price, discount):                          # 4
-        """Цена со скидкой. v1.1: скидка задаётся долей (0.3 = 30 %) — так удобнее модулю распродаж."""
+    def apply_discount(price, percent):                           # 4
+        """Цена со скидкой в процентах (0–100), округление вниз до тенге.
+        v1.2: возвращён прежний контракт (проценты) и проверка диапазона — регрессия v1.1 исправлена."""
         if price < 0:
             raise ValueError("Цена не может быть отрицательной")
-        return int(price * (1 - discount))
+        if not 0 <= percent <= 100:
+            raise ValueError("Скидка должна быть от 0 до 100 %")
+        return price * (100 - percent) // 100
 
     def sale_price(self, app_id):                                 # 21 — новая функция v1.1
         """Цена во время Зимней распродажи: дополнительно −30 % к текущей цене игры."""
-        return self.apply_discount(self.get_price(app_id), SALE_FRACTION)
+        return self.apply_discount(self.get_price(app_id), SALE_PERCENT)
 
     def get_price(self, app_id):                                  # 5
         """Итоговая цена игры с учётом её текущей скидки."""
