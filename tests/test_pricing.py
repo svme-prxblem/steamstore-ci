@@ -1,56 +1,34 @@
-"""Цены, скидки, форматирование."""
+"""Цены, скидки, форматирование (оптимизировано: параметризация вместо копий тестов)."""
 import pytest
 from steamstore import Store
 
 
-def test_apply_discount_zero():
-    assert Store.apply_discount(1000, 0) == 1000
+@pytest.mark.parametrize("price, percent, expected", [
+    (1000, 0, 1000),        # без скидки
+    (3399, 25, 2549),       # округление вниз
+    (13999, 50, 6999),
+    (8999, 80, 1799),
+    (5000, 100, 0),         # граница: 100 %
+    (0, 50, 0),             # бесплатная игра остаётся бесплатной
+])
+def test_apply_discount(price, percent, expected):
+    assert Store.apply_discount(price, percent) == expected
 
 
-def test_apply_discount_25():
-    assert Store.apply_discount(3399, 25) == 2549
-
-
-def test_apply_discount_50():
-    assert Store.apply_discount(13999, 50) == 6999
-
-
-def test_apply_discount_100():
-    assert Store.apply_discount(5000, 100) == 0
-
-
-def test_apply_discount_free_game():
-    assert Store.apply_discount(0, 50) == 0
-
-
-def test_apply_discount_invalid_percent():
+@pytest.mark.parametrize("price, percent", [(1000, 150), (1000, -1), (-1, 10)])
+def test_apply_discount_invalid(price, percent):
     with pytest.raises(ValueError):
-        Store.apply_discount(1000, 150)
+        Store.apply_discount(price, percent)
 
 
-def test_apply_discount_negative_price():
-    with pytest.raises(ValueError):
-        Store.apply_discount(-1, 10)
+@pytest.mark.parametrize("app_id, expected", [(1091500, 6999), (1245620, 24999), (570, 0), (413150, 2549)])
+def test_get_price(store, app_id, expected):
+    assert store.get_price(app_id) == expected
 
 
-def test_get_price_discounted(store):
-    assert store.get_price(1091500) == 6999                   # Cyberpunk 2077: 13 999 −50 %
-
-
-def test_get_price_full(store):
-    assert store.get_price(1245620) == 24999                  # Elden Ring без скидки
-
-
-def test_get_price_free(store):
-    assert store.get_price(570) == 0
-
-
-def test_format_price_thousands():
-    assert Store.format_price(13999) == "13 999 ₸"
-
-
-def test_format_price_free():
-    assert Store.format_price(0) == "Бесплатно"
+@pytest.mark.parametrize("amount, text", [(13999, "13 999 ₸"), (499, "499 ₸"), (0, "Бесплатно"), (250000, "250 000 ₸")])
+def test_format_price(amount, text):
+    assert Store.format_price(amount) == text
 
 
 def test_format_price_negative_raises():
