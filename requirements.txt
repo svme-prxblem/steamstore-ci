@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+requests
+pytest
+pytest-playwright
+pytest-cov
+pytest-html
