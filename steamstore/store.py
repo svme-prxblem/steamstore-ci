@@ -13,10 +13,11 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 
-VERSION = "1.0"
+VERSION = "1.1"
 
-REFUND_WINDOW = timedelta(days=14)        # правило Steam: возврат в течение 14 дней…
-REFUND_MAX_PLAYTIME_HOURS = 2             # …и если наиграно меньше 2 часов
+# v1.1: настройки возврата собраны в одну конфигурацию
+REFUND_POLICY = {"window": timedelta(hours=14), "max_playtime_hours": 2}
+SALE_FRACTION = 0.30                      # v1.1: Зимняя распродажа Steam — дополнительно −30 %
 TOPUP_MIN, TOPUP_MAX = 500, 200_000       # ограничения на одно пополнение кошелька, ₸
 WALLET_MAX = 500_000                      # максимальный баланс кошелька, ₸
 
@@ -87,13 +88,15 @@ class Store:
 
     # ------------------------------------------------------------ цены
     @staticmethod
-    def apply_discount(price, percent):                           # 4
-        """Цена со скидкой в процентах (0–100), округление вниз до тенге."""
+    def apply_discount(price, discount):                          # 4
+        """Цена со скидкой. v1.1: скидка задаётся долей (0.3 = 30 %) — так удобнее модулю распродаж."""
         if price < 0:
             raise ValueError("Цена не может быть отрицательной")
-        if not 0 <= percent <= 100:
-            raise ValueError("Скидка должна быть от 0 до 100 %")
-        return price * (100 - percent) // 100
+        return int(price * (1 - discount))
+
+    def sale_price(self, app_id):                                 # 21 — новая функция v1.1
+        """Цена во время Зимней распродажи: дополнительно −30 % к текущей цене игры."""
+        return self.apply_discount(self.get_price(app_id), SALE_FRACTION)
 
     def get_price(self, app_id):                                  # 5
         """Итоговая цена игры с учётом её текущей скидки."""
@@ -253,9 +256,9 @@ class Store:
             raise StoreError("Заказ не найден")
         if o["refunded"]:
             raise StoreError("Возврат уже оформлен")
-        if self._now() - o["purchased_at"] > REFUND_WINDOW:
+        if self._now() - o["purchased_at"] > REFUND_POLICY["window"]:
             raise StoreError("Срок возврата (14 дней) истёк")
-        if u["library"].get(o["app_id"], 0) >= REFUND_MAX_PLAYTIME_HOURS:
+        if u["library"].get(o["app_id"], 0) >= REFUND_POLICY["max_playtime_hours"]:
             raise StoreError("Наиграно 2 часа или больше — возврат невозможен")
         u["wallet"] += o["amount"]
         del u["library"][o["app_id"]]
