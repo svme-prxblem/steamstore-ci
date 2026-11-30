@@ -61,4 +61,4 @@ def test_checkout_removes_from_wishlist(store):
     store.add_to_wishlist("sanzhar", 105600)
     store.add_to_cart("sanzhar", 105600)
     store.checkout("sanzhar")
-    assert store.remove_from_wishlist("sanzhar", 999) == []
+    assert store.remove_from_wishlist("sanzhar", 999) == []      # список желаемого пуст: купленная игра удалена
