@@ -1,0 +1,5 @@
+[
+  {"username": "sanzhar", "email": "sanzhar@test.kz", "password": "Qwerty123", "wallet": 20000, "library": [1091500], "birth_year": 2003},
+  {"username": "alice",   "email": "alice@test.kz",   "password": "Passw0rd1", "wallet": 1000,  "library": [],        "birth_year": 2012},
+  {"username": "rich",    "email": "rich@test.kz",    "password": "Money2026", "wallet": 495000,"library": [570],     "birth_year": 1995}
+]
