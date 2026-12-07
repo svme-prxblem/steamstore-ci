@@ -6,7 +6,6 @@ SteamStore — учебный магазин игр в стиле Steam для �
 Цены хранятся в тенге (целые числа).
 """
 import hashlib
-import math
 import json
 import random
 import re
@@ -265,7 +264,7 @@ class Store:
         if code in used:
             raise StoreError("Код уже активирован")
         if u["wallet"] + self.WALLET_CODES[code] > WALLET_MAX:
-            raise StoreError(f"Баланс кошелька не может превышать {WALLET_MAX} ₸ — активируйте код после покупки игр или обратитесь в поддержку")
+            raise StoreError(f"Баланс кошелька не может превышать {WALLET_MAX} ₸ — активируйте код после покупки игр")
         u["wallet"] += self.WALLET_CODES[code]
         used.add(code)
         self._used_codes = used
