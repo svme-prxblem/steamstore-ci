@@ -3,6 +3,7 @@
 # --- приложение ---
 fastapi==0.162.2
 uvicorn==0.54.0
+python-multipart==0.0.32   # приём HTML-форм (вход, корзина)
 requests==2.34.2
 httpx==0.29.0              # TestClient FastAPI (сборка статического сайта для Deploy)
 
