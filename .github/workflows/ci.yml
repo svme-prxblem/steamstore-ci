@@ -227,7 +227,7 @@ jobs:
     steps:
       - name: Отметка о сбое на странице запуска
         run: |
-          echo "::error title=Конвейер CI/CD не пройден::Коммит ${GITHUB_SHA::7} в ${GITHUB_REF_NAME}. Подробности: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          echo "::error title=Конвейер CI/CD не пройден::Коммит ${GITHUB_SHA::7}, ветка ${{ github.head_ref || github.ref_name }}. Подробности: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           {
             echo "## 🔔 Конвейер не пройден"
             echo ""
@@ -253,4 +253,4 @@ jobs:
           fi
           curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
             -d chat_id="${TELEGRAM_CHAT_ID}" \
-            -d text="❌ SteamStore CI/CD: конвейер не пройден (${GITHUB_REF_NAME}, ${GITHUB_SHA::7}). ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            -d text="❌ SteamStore CI/CD: конвейер не пройден (${{ github.head_ref || github.ref_name }}, ${GITHUB_SHA::7}). ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
