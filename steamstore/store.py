@@ -251,6 +251,25 @@ class Store:
         # random здесь не для криптографии, а для порядка витрины — предупреждение bandit B311 не относится к делу
         return [deepcopy(g) for g in random.sample(candidates, min(limit, len(candidates)))]  # nosec B311
 
+    # ------------------------------------------------------------ подарочные коды кошелька
+    WALLET_CODES = {"STEAM-5000-WNTR": 5000, "STEAM-10000-GIFT": 10000, "STEAM-20000-NEWY": 20000}
+
+    def redeem_wallet_code(self, username, code):                 # 22 — новая функция
+        """Активация подарочного кода Steam Wallet: сумма зачисляется на кошелёк, код одноразовый."""
+        u = self._user(username)
+        code = (code or "").strip().upper()
+        used = getattr(self, "_used_codes", set())
+        if code not in self.WALLET_CODES:
+            raise StoreError("Код не найден")
+        if code in used:
+            raise StoreError("Код уже активирован")
+        if u["wallet"] + self.WALLET_CODES[code] > WALLET_MAX:
+            raise StoreError(f"Баланс кошелька не может превышать {WALLET_MAX} ₸ — активируйте код после покупки игр")
+        u["wallet"] += self.WALLET_CODES[code]
+        used.add(code)
+        self._used_codes = used
+        return u["wallet"]
+
     # ------------------------------------------------------------ возврат средств
     def record_playtime(self, username, app_id, hours):
         self._user(username)["library"][app_id] += hours
