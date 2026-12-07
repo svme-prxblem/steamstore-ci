@@ -3,3 +3,8 @@ __pycache__/
 .coverage
 htmlcov/
 flaky_report.json
+reports/
+site/
+dist/
+*.egg-info/
+build/

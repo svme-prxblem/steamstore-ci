@@ -1,0 +1,256 @@
+# Конвейер CI/CD SteamStore: Git → Build → Test → Analysis → Quality Gate → Deploy
+# ПР №14 «CI/CD и непрерывное тестирование» (АТОП), Уразов Санжар ИС-46
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          # ручной запуск со страницы Actions
+
+permissions:
+  contents: read
+
+concurrency:                  # новый коммит в ту же ветку отменяет устаревший запуск
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  FORCE_COLOR: "1"
+
+jobs:
+  # ------------------------------------------------------------------ 1. BUILD
+  build:
+    name: 1 · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Получить код из Git
+        uses: actions/checkout@v5
+
+      - name: Установить Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Установить зависимости (requirements.txt)
+        run: pip install -r requirements.txt
+
+      - name: Проверить, что код компилируется и пакет импортируется
+        run: |
+          python -m compileall -q steamstore tools
+          python -c "import steamstore; print('SteamStore', steamstore.VERSION)"
+
+      - name: Собрать пакет (wheel + sdist)
+        run: python -m build
+
+      - name: Сохранить артефакт сборки
+        uses: actions/upload-artifact@v5
+        with:
+          name: build-dist
+          path: dist/
+          retention-days: 30
+
+  # ------------------------------------------------------------------ 2. TEST
+  test:
+    name: 2 · Test (Python ${{ matrix.python }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Установить зависимости и браузер для UI-тестов
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Запустить тесты (smoke, unit, UI) с покрытием кода
+        run: >
+          pytest -v
+          --junitxml=reports/junit.xml
+          --html=reports/report.html --self-contained-html
+          --cov=steamstore --cov-branch
+          --cov-report=term
+          --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/htmlcov
+
+      - name: Отчёт о тестировании на странице запуска
+        if: always()
+        run: python tools/test_summary.py reports "Python ${{ matrix.python }}"
+
+      - name: Сохранить артефакты тестирования
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-reports-py${{ matrix.python }}
+          path: reports/
+          retention-days: 30
+
+  # ------------------------------------------------------------------ 3. STATIC ANALYSIS
+  analysis:
+    name: 3 · Static Analysis
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Установить зависимости
+        run: pip install -r requirements.txt
+
+      - name: Ruff — стиль, ошибки, сложность кода
+        run: |
+          mkdir -p reports
+          ruff check . --output-format github --exit-zero
+          ruff check . --output-format json --exit-zero -o reports/ruff.json
+          ruff check . --statistics --exit-zero
+
+      - name: Bandit — анализ безопасности
+        run: |
+          bandit -c pyproject.toml -r steamstore tools -f json -o reports/bandit.json --exit-zero
+          bandit -c pyproject.toml -r steamstore tools --exit-zero
+
+      - name: Сохранить отчёты анализа
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: analysis-reports
+          path: reports/
+          retention-days: 30
+
+  # ------------------------------------------------------------------ 4. QUALITY GATE
+  quality-gate:
+    name: 4 · Quality Gate
+    needs: [test, analysis]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Получить отчёты этапов Test и Analysis
+        uses: actions/download-artifact@v5
+        with:
+          pattern: "{test-reports-py${{ env.PYTHON_VERSION }},analysis-reports}"
+          path: reports/
+          merge-multiple: true
+
+      - name: Проверить критерии качества (quality_gate.json)
+        run: python tools/quality_gate.py reports
+
+  # ------------------------------------------------------------------ 5. DEPLOY
+  deploy:
+    name: 5 · Deploy (GitHub Pages)
+    needs: quality-gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Проверить, включён ли GitHub Pages
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq .build_type > /dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Deploy пропущен::GitHub Pages не включён (Settings → Pages → Source: GitHub Actions)"
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Установить зависимости
+        run: pip install -r requirements.txt
+
+      - name: Получить отчёты тестирования
+        uses: actions/download-artifact@v5
+        with:
+          name: test-reports-py${{ env.PYTHON_VERSION }}
+          path: reports/
+
+      - name: Собрать сайт (витрина + отчёты)
+        run: python tools/build_site.py --reports reports --out site
+
+      - uses: actions/configure-pages@v5
+        if: steps.pages.outputs.enabled == 'true'
+
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.pages.outputs.enabled == 'true'
+        with:
+          path: site/
+
+      - name: Опубликовать на GitHub Pages
+        id: deployment
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/deploy-pages@v4
+
+  # ------------------------------------------------------------------ УВЕДОМЛЕНИЕ
+  notify:
+    name: Уведомление о сбое
+    needs: [build, test, analysis, quality-gate, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Отметка о сбое на странице запуска
+        run: |
+          echo "::error title=Конвейер CI/CD не пройден::Коммит ${GITHUB_SHA::7} в ${GITHUB_REF_NAME}. Подробности: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          {
+            echo "## 🔔 Конвейер не пройден"
+            echo ""
+            echo "| Этап | Результат |"
+            echo "|---|---|"
+            echo "| Build | ${{ needs.build.result }} |"
+            echo "| Test | ${{ needs.test.result }} |"
+            echo "| Static Analysis | ${{ needs.analysis.result }} |"
+            echo "| Quality Gate | ${{ needs.quality-gate.result }} |"
+            echo "| Deploy | ${{ needs.deploy.result }} |"
+            echo ""
+            echo "Автор изменения: @${{ github.actor }} · коммит \`${GITHUB_SHA::7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Сообщение в Telegram (если настроены секреты)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Секреты TELEGRAM_TOKEN / TELEGRAM_CHAT_ID не заданы — используется уведомление GitHub по email."
+            exit 0
+          fi
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            -d text="❌ SteamStore CI/CD: конвейер не пройден (${GITHUB_REF_NAME}, ${GITHUB_SHA::7}). ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

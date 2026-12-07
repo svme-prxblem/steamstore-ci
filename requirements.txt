@@ -1,7 +1,21 @@
-fastapi
-uvicorn
-requests
-pytest
-pytest-playwright
-pytest-cov
-pytest-html
+# Зависимости проекта SteamStore (версии закреплены — одинаковое окружение у разработчика и в CI)
+
+# --- приложение ---
+fastapi==0.162.2
+uvicorn==0.54.0
+requests==2.34.2
+httpx==0.29.0              # TestClient FastAPI (сборка статического сайта для Deploy)
+
+# --- тестирование ---
+pytest==9.1.1
+pytest-cov==7.1.0          # покрытие кода (coverage.py)
+pytest-html==4.2.0         # HTML-отчёт о тестировании
+pytest-playwright==0.10.0  # UI-тесты в браузере
+playwright==1.63.0
+
+# --- статический анализ ---
+ruff==0.17.6               # линтер: стиль PEP 8, ошибки, сложность кода
+bandit==1.9.4              # анализ безопасности кода
+
+# --- сборка ---
+build==1.6.1               # сборка пакета (wheel + sdist)
