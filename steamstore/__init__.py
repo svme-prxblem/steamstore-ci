@@ -1,3 +1,3 @@
-from .store import Store, StoreError, VERSION
+from .store import VERSION, Store, StoreError
 
 __all__ = ["Store", "StoreError", "VERSION"]

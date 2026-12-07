@@ -1,5 +1,6 @@
 """Каталог, поиск, возрастной фильтр (оптимизировано)."""
 import pytest
+
 from steamstore import StoreError
 
 

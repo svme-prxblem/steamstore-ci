@@ -51,7 +51,8 @@ def live_server():
     url = f"http://127.0.0.1:{PORT}"
     for _ in range(100):
         try:
-            requests.get(url, timeout=1); break
+            requests.get(url, timeout=1)
+            break
         except requests.ConnectionError:
             time.sleep(0.1)
     yield url
