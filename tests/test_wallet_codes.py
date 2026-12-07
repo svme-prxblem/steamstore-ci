@@ -1,5 +1,6 @@
 """Подарочные коды Steam Wallet (новая функция redeem_wallet_code)."""
 import pytest
+
 from steamstore import StoreError
 
 
