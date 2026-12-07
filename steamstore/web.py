@@ -18,26 +18,43 @@ store = Store.from_json(os.environ.get("STORE_GAMES", DATA / "catalog.json"), os
 app = FastAPI(title="SteamStore", docs_url=None, redoc_url=None)
 
 
+CSS = (
+    "body{font-family:Arial,sans-serif;background:#1b2838;color:#c7d5e0;margin:0}"
+    "header{background:#171a21;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}"
+    "header a{color:#66c0f4}"
+    ".logo{font-size:22px;font-weight:bold;color:#fff;text-decoration:none}"
+    "main{max-width:960px;margin:20px auto;padding:0 16px}"
+    ".game{background:#2a475e;margin:8px 0;padding:12px 16px;border-radius:4px;"
+    "display:flex;justify-content:space-between;align-items:center}"
+    ".game a{color:#fff;text-decoration:none;font-size:17px}"
+    ".price{font-weight:bold}"
+    ".disc{background:#4c6b22;color:#beee11;padding:2px 6px;margin-right:8px}"
+    "input,button{padding:7px 10px;font-size:15px}"
+    "button{background:#66c0f4;border:0;border-radius:3px;cursor:pointer}"
+    ".err{background:#8b2b2b;padding:10px;border-radius:4px}"
+    ".ok{background:#4c6b22;padding:10px;border-radius:4px}"
+    "footer{text-align:center;color:#556;padding:20px;font-size:12px}"
+)
+
+
 def page(title, body, user=None):
     who = (f"<span data-testid='user'>{html.escape(user)}</span> · <a href='/cart' data-testid='nav-cart'>Корзина</a>"
            f" · <a href='/logout'>Выйти</a>") if user else "<a href='/login' data-testid='nav-login'>Войти</a>"
-    return HTMLResponse(f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{html.escape(title)} — SteamStore</title>
-<style>body{{font-family:Arial,sans-serif;background:#1b2838;color:#c7d5e0;margin:0}}
-header{{background:#171a21;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}}
-header a{{color:#66c0f4}} .logo{{font-size:22px;font-weight:bold;color:#fff;text-decoration:none}}
-main{{max-width:960px;margin:20px auto;padding:0 16px}} .game{{background:#2a475e;margin:8px 0;padding:12px 16px;border-radius:4px;display:flex;justify-content:space-between;align-items:center}}
-.game a{{color:#fff;text-decoration:none;font-size:17px}} .price{{font-weight:bold}} .disc{{background:#4c6b22;color:#beee11;padding:2px 6px;margin-right:8px}}
-input,button{{padding:7px 10px;font-size:15px}} button{{background:#66c0f4;border:0;border-radius:3px;cursor:pointer}}
-.err{{background:#8b2b2b;padding:10px;border-radius:4px}} .ok{{background:#4c6b22;padding:10px;border-radius:4px}} footer{{text-align:center;color:#556;padding:20px;font-size:12px}}</style></head>
-<body><header><a class="logo" href="/">STEAMSTORE</a><form action="/search" style="margin:0">
-<input name="q" placeholder="Поиск по магазину" data-testid="search-input"><button data-testid="search-btn">Найти</button></form><div>{who}</div></header>
-<main>{body}</main><footer>SteamStore v{VERSION} · учебный проект ПР №13</footer></body></html>""")
+    return HTMLResponse(
+        f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">'
+        f"<title>{html.escape(title)} — SteamStore</title><style>{CSS}</style></head>"
+        f'<body><header><a class="logo" href="/">STEAMSTORE</a><form action="/search" style="margin:0">'
+        f'<input name="q" placeholder="Поиск по магазину" data-testid="search-input">'
+        f'<button data-testid="search-btn">Найти</button></form><div>{who}</div></header>'
+        f"<main>{body}</main><footer>SteamStore v{VERSION} · учебный проект ПР №13–14</footer></body></html>"
+    )
 
 
 def game_row(g):
     price = store.get_price(g["app_id"])
     disc = f"<span class='disc'>-{g['discount']}%</span>" if g["discount"] else ""
-    return (f"<div class='game' data-testid='game-row'><a href='/app/{g['app_id']}' data-testid='game-title'>{html.escape(g['title'])}</a>"
+    return (f"<div class='game' data-testid='game-row'>"
+            f"<a href='/app/{g['app_id']}' data-testid='game-title'>{html.escape(g['title'])}</a>"
             f"<span>{disc}<span class='price' data-testid='game-price'>{store.format_price(price)}</span></span></div>")
 
 
@@ -101,7 +118,9 @@ def login(username: str = Form(""), password: str = Form("")):
 
 @app.get("/logout")
 def logout():
-    resp = RedirectResponse("/", status_code=303); resp.delete_cookie("user"); return resp
+    resp = RedirectResponse("/", status_code=303)
+    resp.delete_cookie("user")
+    return resp
 
 
 @app.post("/cart/add")
@@ -123,5 +142,6 @@ def cart(request: Request):
         return RedirectResponse("/login", status_code=303)
     p = store.profile(user)
     rows = "".join(game_row(store.get_game(a)) for a in store._user(user)["cart"]) or "<p>Корзина пуста</p>"
-    return page("Корзина", f"<h2>Корзина</h2>{rows}<p>Итого: <b data-testid='cart-total'>{store.format_price(store.cart_total(user))}</b></p>"
+    total = store.format_price(store.cart_total(user))
+    return page("Корзина", f"<h2>Корзина</h2>{rows}<p>Итого: <b data-testid='cart-total'>{total}</b></p>"
                 f"<p>Кошелёк: <b data-testid='wallet'>{store.format_price(p['wallet'])}</b></p>", user)

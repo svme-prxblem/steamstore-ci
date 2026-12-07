@@ -1,5 +1,6 @@
 """Список желаемого, отзывы, рекомендации, возврат средств."""
 import pytest
+
 from steamstore import StoreError
 
 
@@ -15,7 +16,8 @@ def test_wishlist_owned_rejected(store):
 
 def test_review_and_average(store):
     store.add_review("sanzhar", 1091500, 5, "Отличная игра")
-    store.add_to_cart("rich", 1091500); store.checkout("rich")
+    store.add_to_cart("rich", 1091500)
+    store.checkout("rich")
     store.add_review("rich", 1091500, 4)
     assert store.average_rating(1091500) == 4.5
 

@@ -42,8 +42,10 @@ class Store:
         self._next_order = 1
         self._now = now or datetime.now    # источник времени можно подменить в тестах
         for u in users:
-            self._add_user(u["username"], u.get("email", f"{u['username']}@test.kz"), u["password"],
-                           wallet=u.get("wallet", 0), library=u.get("library", []), birth_year=u.get("birth_year", 2000))
+            self._add_user(
+                u["username"], u.get("email", f"{u['username']}@test.kz"), u["password"],
+                wallet=u.get("wallet", 0), library=u.get("library", []), birth_year=u.get("birth_year", 2000),
+            )
 
     @classmethod
     def from_json(cls, games_path, users_path=None, now=None):
@@ -187,7 +189,8 @@ class Store:
         u["wallet"] -= total
         order_ids = []
         for app_id in u["cart"]:
-            oid = self._next_order; self._next_order += 1
+            oid = self._next_order
+            self._next_order += 1
             self.orders[oid] = {"id": oid, "username": u["username"], "app_id": app_id,
                                 "amount": self.get_price(app_id), "purchased_at": self._now(), "refunded": False}
             u["library"][app_id] = 0.0
@@ -245,7 +248,8 @@ class Store:
         u = self._user(username)
         genres = {self.games[a]["genre"] for a in u["library"] if a in self.games}
         candidates = [g for a, g in self.games.items() if g["genre"] in genres and a not in u["library"]]
-        return [deepcopy(g) for g in random.sample(candidates, min(limit, len(candidates)))]
+        # random здесь не для криптографии, а для порядка витрины — предупреждение bandit B311 не относится к делу
+        return [deepcopy(g) for g in random.sample(candidates, min(limit, len(candidates)))]  # nosec B311
 
     # ------------------------------------------------------------ возврат средств
     def record_playtime(self, username, app_id, hours):

@@ -1,5 +1,6 @@
 """Регистрация, вход, кошелёк (оптимизировано: параметризация негативных случаев)."""
 import pytest
+
 from steamstore import StoreError
 
 
