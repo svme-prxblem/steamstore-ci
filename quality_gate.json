@@ -1,0 +1,11 @@
+{
+  "_comment": "Критерии контроля качества (Quality Gate). Конвейер не пропустит изменение дальше, если хотя бы один критерий не выполнен.",
+  "min_tests": 80,
+  "max_failed_tests": 0,
+  "min_line_coverage": 90.0,
+  "min_branch_coverage": 85.0,
+  "max_lint_errors": 0,
+  "max_security_high": 0,
+  "max_security_medium": 0,
+  "max_test_duration_sec": 120
+}
