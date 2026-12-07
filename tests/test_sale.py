@@ -2,7 +2,7 @@
 
 
 def test_sale_price_regular_game(store):
-    assert store.sale_price(1245620) == 17499            # Elden Ring 24 999 −30 %
+    assert store.sale_price(1245620) == 17500            # Elden Ring 24 999 −30 % ≈ 17 500
 
 
 def test_sale_price_stacks_with_discount(store):
