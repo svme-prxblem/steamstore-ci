@@ -48,7 +48,7 @@ jobs:
         run: python -m build
 
       - name: Сохранить артефакт сборки
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: build-dist
           path: dist/
@@ -93,7 +93,7 @@ jobs:
 
       - name: Сохранить артефакты тестирования
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-py${{ matrix.python }}
           path: reports/
@@ -130,7 +130,7 @@ jobs:
 
       - name: Сохранить отчёты анализа
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: analysis-reports
           path: reports/
@@ -150,7 +150,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Получить отчёты этапов Test и Analysis
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: "{test-reports-py${{ env.PYTHON_VERSION }},analysis-reports}"
           path: reports/
@@ -197,7 +197,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Получить отчёты тестирования
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: test-reports-py${{ env.PYTHON_VERSION }}
           path: reports/
